@@ -65,7 +65,9 @@ export function createScene(el) {
     renderer.setSize(w, h, false); renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
     camera.aspect = w / h; camera.fov = w / h < 1.3 ? 44 : 34; camera.updateProjectionMatrix(); draw();
   }).observe(el);
-  if (!still) renderer.setAnimationLoop(ms => { t = ms / 2600; draw(); });
+  let seen = true; // skip rendering while the view is scrolled away
+  new IntersectionObserver(([e]) => (seen = e.isIntersecting)).observe(el);
+  if (!still) renderer.setAnimationLoop(ms => { t = ms / 2600; if (seen) draw(); });
 
   return {
     set(cu, limit) { // cu and limit in wt%
