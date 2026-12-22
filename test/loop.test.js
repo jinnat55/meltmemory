@@ -38,3 +38,18 @@ test('clean sorting never reaches the ceiling earlier than dirty sorting', () =>
   assert.ok(clean >= dirty, `${clean} vs ${dirty}`);
   assert.notEqual(dirty, Infinity);
 });
+
+test('published 2008 inputs: calibration matches scrap Cu, and total scrap is within 10% of 298 Mt', async () => {
+  const { calibrate, run } = await import('../src/scenario.js');
+  const { SECTORS } = await import('../src/data.js');
+  const y = run({}, calibrate()).find(r => r.year === 2008);
+  for (const s of SECTORS) assert.ok(Math.abs(y.streams.find(x => x.id === s.id).cu - s.cu2008) < 1e-3);
+  assert.ok(Math.abs(y.supply / 298 - 1) < 0.1, String(y.supply));
+});
+
+test('moving demand away from rebar never delays the ceiling', async () => {
+  const { calibrate, run } = await import('../src/scenario.js');
+  const p = calibrate();
+  const a = ceilingYear(run({}, p)) ?? Infinity, b = ceilingYear(run({ rebarCut: 0.8 }, p)) ?? Infinity;
+  assert.ok(b <= a);
+});

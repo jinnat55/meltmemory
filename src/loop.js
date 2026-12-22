@@ -21,7 +21,7 @@ function gamma(x) { // Lanczos approximation
 
 /**
  * sc = { startYear, endYear, warmupFrom, virginCu, strategy: 'sorted'|'mixed',
- *        sectors: [{id, life:{mean,shape}, recovery, pickup}],   pickup in wt% Cu
+ *        sectors: [{id, life:{mean,shape}, recovery, pickup}],   pickup in wt% Cu (number, or function of year)
  *        products: [{id, sector, maxCu}],
  *        demand: (productId, year) => mass }
  */
@@ -39,7 +39,8 @@ export function simulate(sc) {
         mass += c.mass * f * sec.recovery;
         copper += c.copper * f * sec.recovery;
       }
-      return { id: sec.id, mass, cu: mass ? copper / mass + sec.pickup : sec.pickup };
+      const pickup = typeof sec.pickup === 'function' ? sec.pickup(year) : sec.pickup;
+      return { id: sec.id, mass, cu: mass ? copper / mass + pickup : pickup };
     });
     const products = sc.products.map(p => ({ ...p, demand: sc.demand(p.id, year) }));
     const solve = sc.strategy === 'mixed' ? allocateMixed : allocate;
@@ -56,6 +57,8 @@ export function simulate(sc) {
         year, streams, products: r.products, flows: r.flows, supply,
         scrapUsed: r.scrapUsed, surplus: r.surplus, virgin: r.virgin,
         surplusShare: supply ? r.surplus / supply : 0,
+        cuArriving: streams.reduce((a, s) => a + s.mass * s.cu, 0) / 100,
+        cuTolerated: products.reduce((a, p) => a + p.demand * p.maxCu, 0) / 100,
         scrapCu: supply ? streams.reduce((a, s) => a + s.mass * s.cu, 0) / supply : 0,
       });
     }
